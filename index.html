@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Digital | Marketplace Premium</title>
+    <script src="https://www.paypal.com/sdk/js?client-id=Af5tlaMyDSXwLyCd8G1M-8irD3RusMDMPKbAAJSm5PvIx-slrixPTd19iD1h9dmcpC8_oiS6ZZVUC0Ds&currency=MXN"></script>
+    <style>
+        :root { --primary: #ff7e15; --dark: #120c12; --secondary: #1e161e; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            color: white; 
+            background: linear-gradient(-45deg, #120c12, #1e161e, #251a25, #120c12);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        header { background: rgba(30, 22, 30, 0.9); padding: 20px; border-bottom: 2px solid var(--primary); backdrop-filter: blur(10px); position: sticky; top: 0; z-index: 1000; }
+        .nav-top { max-width: 1200px; margin: auto; display: flex; gap: 20px; align-items: center; justify-content: space-between; }
+        .search-bar { flex-grow: 1; }
+        .search-bar input { width: 100%; padding: 12px 20px; border-radius: 8px; border: 1px solid #333; background: #2a1f2a; color: white; }
+
+        .main-layout { display: flex; max-width: 1300px; margin: 20px auto; gap: 20px; padding: 0 15px; }
+        
+        aside { width: 250px; background: var(--secondary); padding: 20px; border-radius: 10px; height: fit-content; border: 1px solid #333; }
+        aside h3 { margin-bottom: 15px; color: var(--primary); font-size: 14px; text-transform: uppercase; }
+        .cat-link { display: block; padding: 12px; color: #ccc; text-decoration: none; cursor: pointer; border-radius: 5px; margin-bottom: 5px; transition: 0.3s; }
+        .cat-link.active { background: var(--primary); color: white; font-weight: bold; }
+
+        .productos { flex-grow: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+        .producto { background: var(--secondary); border-radius: 10px; padding: 15px; border: 1px solid #333; transition: 0.3s; }
+        .producto:hover { border-color: var(--primary); transform: translateY(-5px); }
+        .producto img { width: 100%; height: 130px; object-fit: contain; background: white; border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+        .producto h3 { font-size: 15px; margin-bottom: 8px; height: 40px; overflow: hidden; }
+        .precio-c { color: var(--primary); font-size: 18px; font-weight: bold; margin-bottom: 10px; }
+        
+        .carrito-seccion { width: 320px; background: var(--secondary); padding: 20px; border-radius: 10px; height: fit-content; position: sticky; top: 100px; border: 1px solid #333; }
+        .item-carrito { background: #2a1f2a; padding: 10px; margin-bottom: 10px; border-radius: 5px; font-size: 13px; border-left: 3px solid var(--primary); }
+        
+        .btn-add { width: 100%; background: var(--primary); color: white; border: none; padding: 10px; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        .btn-wa { width: 100%; background: #25d366; color: white; border: none; padding: 12px; border-radius: 5px; margin-top: 10px; cursor: pointer; font-weight: bold; }
+        
+        input, select { width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #444; background: #120c12; color: white; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="nav-top">
+        <h1 style="color: var(--primary); font-size: 24px; cursor:pointer;" onclick="location.reload()">NEXUS DIGITAL</h1>
+        <div class="search-bar">
+            <input type="text" id="buscador" placeholder="Buscar productos o servicios..." onkeyup="buscarProducto()">
+        </div>
+    </div>
+</header>
+
+<div class="main-layout">
+    <aside id="menu-categorias"></aside>
+
+    <div id="productos" class="productos"></div>
+
+    <div class="carrito-seccion">
+        <h3>🛒 Mi Carrito</h3>
+        <div id="carrito-items" style="margin-top:15px;"></div>
+        <div style="font-size: 20px; margin-top:15px;">Total: <span id="total" style="color:var(--primary)">0.00</span> C$</div>
+        <div id="paypal-button-container"></div>
+        <button class="btn-wa" onclick="finalizarCompraWA()">Pedir por WhatsApp</button>
+    </div>
+</div>
+
+<script>
+    const tasaMXN = 0.50;
+    const productos = [
+        // CURSOS
+        {id: 1, nombre: "Curso JavaScript", categoria: "cursos", precio: 1800, img: "https://cdn-icons-png.flaticon.com/512/5968/5968292.png"},
+        {id: 2, nombre: "Curso Python", categoria: "cursos", precio: 2200, img: "https://cdn-icons-png.flaticon.com/512/5968/5968350.png"},
+        {id: 3, nombre: "Marketing Digital", categoria: "cursos", precio: 1500, img: "https://cdn-icons-png.flaticon.com/512/1998/1998087.png"},
+        {id: 4, nombre: "Diseño Gráfico", categoria: "cursos", precio: 1700, img: "https://cdn-icons-png.flaticon.com/512/2970/2970785.png"},
+        {id: 5, nombre: "Excel Profesional", categoria: "cursos", precio: 1100, img: "https://cdn-icons-png.flaticon.com/512/732/732220.png"},
+
+        // JUEGOS
+        {id: 6, nombre: "Free Fire Diamantes", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "ID Jugador", opciones: [{n: "100💎", p: 40}, {n: "310💎", p: 120}, {n: "520💎", p: 200}, {n: "1060💎", p: 410}, {n: "5600💎", p: 2150}], img: "01c96cbb-5db2-449c-802b-58afd102a98c.jpg"},
+    
+        {id: 7, nombre: "Fortnite V-Bucks", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "Usuario Epic", opciones: [{n: "1000 Pavos", p: 310}, {n: "2800 Pavos", p: 860}, {n: "5000 Pavos", p: 1550}], img: "https://upload.wikimedia.org/wikipedia/commons/7/7c/Fortnite_F_lettermark_logo.png"},
+        {id: 8, nombre: "PUBG Mobile UC", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "ID Jugador", opciones: [{n: "60 UC", p: 30}, {n: "325 UC", p: 150}, {n: "660 UC", p: 300}], img: "d2c8ccfa-ae84-471f-8e52-2d70a71ef42e.jpg"},
+        {id: 9, nombre: "Roblox Robux", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "Usuario Roblox", opciones: [{n: "400 Robux", p: 230}, {n: "800 Robux", p: 460}, {n: "1700 Robux", p: 980}], img: "https://upload.wikimedia.org/wikipedia/commons/3/3a/Roblox_player_icon_black.svg"},
+        {id: 10, nombre: "Clash of Clans", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "Tag Aldea", opciones: [{n: "500 Gemas", p: 195}, {n: "1200 Gemas", p: 460}], img: "8d95ca46-a2ed-42b7-92bd-d1454c15dc4e.jpg"},
+        {id: 21, nombre: "Mobile Legends", categoria: "juegos", requiereID: true, esDiamante: true, placeholder: "ID + Server", opciones: [{n: "100 Diamonds", p: 40}, {n: "500 Diamonds", p: 195}], img: "c46e2745-abe2-46e1-8425-3d45075db066.jpg"},
+
+        // SERVICIOS
+        {id: 11, nombre: "Diseño de Logo", categoria: "servicios", precio: 3100, img: "https://cdn-icons-png.flaticon.com/512/1055/1055666.png"},
+        {id: 12, nombre: "Edición de Video", categoria: "servicios", precio: 3500, img: "https://cdn-icons-png.flaticon.com/512/4406/4406124.png"},
+        {id: 13, nombre: "Desarrollo Web Pro", categoria: "servicios", precio: 7800, img: "https://cdn-icons-png.flaticon.com/512/1157/1157109.png"},
+        {id: 14, nombre: "Consultoría SEO", categoria: "servicios", precio: 5800, img: "https://cdn-icons-png.flaticon.com/512/1055/1055644.png"},
+        {id: 15, nombre: "Gestión Redes", categoria: "servicios", precio: 3900, img: "https://cdn-icons-png.flaticon.com/512/1968/1968641.png"},
+
+        // SOFTWARE
+        {id: 16, nombre: "Office 365 Personal", categoria: "software", precio: 2700, img: "https://cdn-icons-png.flaticon.com/512/732/732221.png"},
+        {id: 17, nombre: "Antivirus Pro", categoria: "software", precio: 1550, img: "https://cdn-icons-png.flaticon.com/512/714/714412.png"},
+        {id: 18, nombre: "VPN Premium", categoria: "software", precio: 1950, img: "https://cdn-icons-png.flaticon.com/512/2092/2092203.png"},
+        {id: 19, nombre: "Adobe Cloud (Mes)", categoria: "software", precio: 2150, img: "https://cdn-icons-png.flaticon.com/512/5968/5968397.png"},
+        {id: 20, nombre: "Spotify Premium", categoria: "software", precio: 390, img: "https://cdn-icons-png.flaticon.com/512/174/174872.png"},
+
+        // INFORMÁTICA
+        {id: 22, nombre: "Auditoría Seguridad", categoria: "informatica", precio: 4700, img: "https://cdn-icons-png.flaticon.com/512/2716/2716612.png"},
+        {id: 23, nombre: "Limpieza Malware", categoria: "informatica", precio: 1750, img: "https://cdn-icons-png.flaticon.com/512/2592/2592201.png"},
+        {id: 24, nombre: "Recuperación Datos", categoria: "informatica", precio: 3100, img: "https://cdn-icons-png.flaticon.com/512/2906/2906313.png"},
+        {id: 25, nombre: "Instalación S.O.", categoria: "informatica", precio: 980, img: "https://cdn-icons-png.flaticon.com/512/2258/2258547.png"},
+        {id: 26, nombre: "Cifrado Discos", categoria: "informatica", precio: 1350, img: "https://cdn-icons-png.flaticon.com/512/2569/2569174.png"},
+
+        // CIBER-SERVICIOS
+        {id: 27, nombre: "Recuperación RRSS", categoria: "ciber", precio: 1950, img: "https://cdn-icons-png.flaticon.com/512/6146/6146587.png"},
+        {id: 28, nombre: "Auditoría Perfiles", categoria: "ciber", precio: 1150, img: "https://cdn-icons-png.flaticon.com/512/10149/10149313.png"},
+        {id: 29, nombre: "Protección Hackers", categoria: "ciber", precio: 1550, img: "https://cdn-icons-png.flaticon.com/512/2092/2092215.png"},
+
+        // HERRAMIENTAS
+        {id: 30, nombre: "Keyloggers Pro", categoria: "herramientas", precio: 980, img: "https://cdn-icons-png.flaticon.com/512/3588/3588267.png"},
+        {id: 31, nombre: "Scanner Vulnerabilidad", categoria: "herramientas", precio: 1750, img: "https://cdn-icons-png.flaticon.com/512/4341/4341753.png"},
+        {id: 32, nombre: "Kit Pentesting", categoria: "herramientas", precio: 2350, img: "https://cdn-icons-png.flaticon.com/512/3067/3067451.png"},
+        {id: 33, nombre: "Exploit Pack 2026", categoria: "herramientas", precio: 3300, img: "https://cdn-icons-png.flaticon.com/512/3665/3665942.png"},
+
+        // CRIPTOS DINÁMICAS
+        {id: 34, nombre: "Bitcoin (BTC)", categoria: "criptos", requiereID: true, esCrypto: true, placeholder: "Wallet BTC", img: "https://cdn-icons-png.flaticon.com/512/5968/5968260.png"},
+        {id: 35, nombre: "Ethereum (ETH)", categoria: "criptos", requiereID: true, esCrypto: true, placeholder: "Wallet ERC20", img: "https://cdn-icons-png.flaticon.com/512/7016/7016523.png"},
+        {id: 36, nombre: "Tether (USDT)", categoria: "criptos", requiereID: true, esCrypto: true, placeholder: "Wallet TRC20/BEP20", img: "https://cdn-icons-png.flaticon.com/512/825/825508.png"},
+        {id: 37, nombre: "Solana (SOL)", categoria: "criptos", requiereID: true, esCrypto: true, placeholder: "Wallet SOL", img: "https://cryptologos.cc/logos/solana-sol-logo.png"},
+        {id: 38, nombre: "Binance Coin (BNB)", categoria: "criptos", requiereID: true, esCrypto: true, placeholder: "Wallet BEP20", img: "https://cdn-icons-png.flaticon.com/512/825/825534.png"}
+    ];
+
+    let carrito = [];
+    let catSeleccionada = 'todos';
+
+    function renderMenu() {
+        const cats = ['todos', ...new Set(productos.map(p => p.categoria))];
+        const menu = document.getElementById('menu-categorias');
+        menu.innerHTML = '<h3>Categorías</h3>' + cats.map(c => `<span class="cat-link ${catSeleccionada === c ? 'active' : ''}" onclick="filtrar('${c}')">${c.toUpperCase()}</span>`).join('');
+    }
+
+    function filtrar(c) { catSeleccionada = c; renderMenu(); renderizar(); }
+
+    function renderizar(filtro = '') {
+        const cont = document.getElementById('productos');
+        cont.innerHTML = '';
+        productos.filter(p => (catSeleccionada === 'todos' || p.categoria === catSeleccionada) && p.nombre.toLowerCase().includes(filtro)).forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'producto';
+            div.innerHTML = `
+                <img src="${p.img}">
+                <h3>${p.nombre}</h3>
+                <div class="precio-c">${p.esCrypto ? 'C$ 350 - 175k' : (p.esDiamante ? 'Desde C$ '+p.opciones[0].p : 'C$ '+p.precio)}</div>
+                ${p.esCrypto ? `
+                    <input type="number" id="monto-${p.id}" placeholder="Monto C$ (Min: 350)" min="350">
+                    <input type="text" id="id-${p.id}" placeholder="${p.placeholder}">
+                ` : (p.requiereID ? `
+                    <input type="text" id="id-${p.id}" placeholder="${p.placeholder}">
+                    <select id="opt-${p.id}">${p.opciones.map((o, i) => `<option value="${i}">${o.n} - C$ ${o.p}</option>`).join('')}</select>
+                ` : '')}
+                <button class="btn-add" onclick="agregar(${p.id})">Añadir al Carrito</button>
+            `;
+            cont.appendChild(div);
+        });
+    }
+
+    function agregar(id) {
+        const p = productos.find(x => x.id === id);
+        let destino = '', nombreFinal = p.nombre, precioFinal = p.precio;
+
+        if (p.esCrypto) {
+            precioFinal = parseFloat(document.getElementById(`monto-${id}`).value);
+            destino = document.getElementById(`id-${id}`).value;
+            if (isNaN(precioFinal) || precioFinal < 350) { alert("Monto mínimo C$ 350"); return; }
+            if (!destino) { alert("Ingresa tu Wallet"); return; }
+            nombreFinal = `${p.nombre} (Recarga)`;
+        } else if (p.requiereID) {
+            destino = document.getElementById(`id-${id}`).value;
+            const idx = document.getElementById(`opt-${id}`).value;
+            precioFinal = p.opciones[idx].p;
+            nombreFinal = `${p.nombre} (${p.opciones[idx].n})`;
+            if (!destino) { alert("Ingresa el ID"); return; }
+        }
+
+        carrito.push({ nombre: nombreFinal, precio: precioFinal, destino: destino });
+        actualizarCarrito();
+    }
+
+    function actualizarCarrito() {
+        const cont = document.getElementById('carrito-items');
+        cont.innerHTML = '';
+        let total = 0;
+        carrito.forEach((item, i) => {
+            total += item.precio;
+            cont.innerHTML += `<div class="item-carrito"><b>${item.nombre}</b><br><small>ID: ${item.destino || 'N/A'}</small><br>C$ ${item.precio} <span onclick="borrar(${i})" style="color:red;cursor:pointer;float:right">✖</span></div>`;
+        });
+        document.getElementById('total').textContent = total.toFixed(2);
+        initPayPal(total);
+    }
+
+    function borrar(i) { carrito.splice(i, 1); actualizarCarrito(); }
+
+    function initPayPal(totalC) {
+        const totalMXN = (totalC * tasaMXN).toFixed(2);
+        document.getElementById('paypal-button-container').innerHTML = '';
+        if(totalC <= 0) return;
+        paypal.Buttons({
+            createOrder: (data, actions) => { return actions.order.create({ purchase_units: [{ amount: { value: totalMXN, currency_code: 'MXN' } }] }); },
+            onApprove: (data, actions) => {
+                return actions.order.capture().then(() => {
+                    enviarWA("✅ PAGO CONFIRMADO");
+                    alert("¡Gracias! Revisa WhatsApp para completar la entrega.");
+                    carrito = []; actualizarCarrito();
+                });
+            }
+        }).render('#paypal-button-container');
+    }
+
+    function enviarWA(titulo) {
+        let msg = `*${titulo}*\n\n`;
+        carrito.forEach(i => msg += `🔹 *${i.nombre}*\n📍 ID/Wallet: ${i.destino || 'N/A'}\n💰 C$ ${i.precio}\n\n`);
+        window.open(`https://wa.me/50588551197?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function finalizarCompraWA() { if(carrito.length > 0) enviarWA("📱 NUEVO PEDIDO WHATSAPP"); }
+    function buscarProducto() { renderizar(document.getElementById('buscador').value.toLowerCase()); }
+
+    renderMenu(); renderizar();
+</script>
+</body>
+</html>
